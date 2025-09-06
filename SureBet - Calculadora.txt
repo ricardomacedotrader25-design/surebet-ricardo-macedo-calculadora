@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>SureBet - Calculadora</title>
+<style>
+  :root{
+    --bg1:#5339ff; --bg2:#7e46ff;
+    --green:#22a455; --card:#ffffff; --ink:#0f172a;
+    --line:#e5e7eb; --muted:#6b7280;
+    --radius:16px;
+  }
+  body{
+    margin:0; font-family:Arial,Helvetica,sans-serif; color:var(--ink);
+    min-height:100vh; display:flex; justify-content:center; align-items:flex-start;
+    background:linear-gradient(145deg,var(--bg1),var(--bg2)); padding:28px;
+  }
+  .card{width:min(960px,95vw); background:var(--card); border-radius:var(--radius);
+        box-shadow:0 18px 48px rgba(2,8,23,.25); overflow:hidden;}
+  .card-header{background:var(--green); color:#fff; text-align:center; padding:22px;}
+  .card-header h1{margin:0 0 6px; font-size:26px}
+  .card-header .sub{margin:0; opacity:.95}
+
+  .toolbar{
+    display:flex; gap:10px; align-items:center; justify-content:flex-end;
+    padding:10px 14px; border-bottom:1px solid var(--line); background:#f8fafc;
+  }
+  .btn{padding:8px 12px; border:1px solid var(--line); background:#fff; border-radius:10px; cursor:pointer; font-weight:600}
+  .btn:hover{background:#f3f4f6}
+
+  /* Comissão colada ao botão */
+  .fee{display:flex; align-items:center; gap:6px;}
+  .fee label{font-size:12px; color:#6b7280; font-weight:700; letter-spacing:.02em}
+  .input-percent{display:flex; align-items:center; gap:6px;}
+  .input-percent .unit{font-size:12px; color:#6b7280;}
+  .input-percent input{width:72px; padding:8px; border:1px solid var(--line); border-radius:10px; background:#fff}
+
+  table{width:100%; border-collapse:collapse; margin:0}
+  th,td{border-bottom:1px solid var(--line); padding:12px 16px; text-align:left}
+  th{background:#f9fafb; color:#475569; font-size:13px}
+  .header-cell{font-weight:700}
+  .miniheads td{font-size:12px; color:#6b7280; font-weight:700; background:#fafafa}
+  input[type="text"]{width:100%; padding:8px; box-sizing:border-box; border:1px solid var(--line); border-radius:8px}
+  input[readonly]{background:#f3f4f6}
+
+  /* Prefixo R$ fixo com espaçamento harmonizado */
+  .input-money{position:relative; display:flex; align-items:center}
+  .input-money span{position:relative; margin-left:10px; margin-right:0; font-size:12px; color:#6b7280}
+  .input-money input{padding-left:12px}
+
+  /* Cores dos resultados */
+  .res-pos{background:#DCFCE7 !important; color:#1A695A !important; font-weight:700}
+  .res-neg{background:#FEE2E1 !important; color:#892127 !important; font-weight:700}
+
+  /* ===== Diagnóstico ===== */
+  .diag-box{
+    margin:16px 14px 0; border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:#f9fafb;
+  }
+  .diag-title{font-weight:800; font-size:14px; color:#475569; margin:0 0 8px}
+  .diag-text{margin:0; font-size:14px; line-height:1.4}
+  .diag-ok{color:#1A695A; font-weight:800}
+  .diag-bad{color:#892127; font-weight:800}
+  .diag-muted{color:#6b7280}
+
+  .foot{background:var(--green); color:#eafff2; text-align:center; padding:12px; font-size:12px; margin-top:12px}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    <h1>SureBet - Calculadora</h1>
+    <p class="sub" id="subMatch"></p>
+  </div>
+
+  <div class="toolbar">
+    <!-- Comissão (%) à esquerda do botão -->
+    <div class="fee">
+      <label for="feePercent">Comissão</label>
+      <div class="input-percent">
+        <span class="unit">%</span>
+        <input type="text" id="feePercent" value="4,5" title="Comissão (%)" onkeyup="recalculateAll()">
+      </div>
+    </div>
+
+    <button class="btn" id="btnZerar">Zerar tudo</button>
+  </div>
+
+  <table>
+    <tbody>
+      <tr>
+        <td class="header-cell">Jogo:</td>
+        <td colspan="3">
+          <input type="text" id="jogo" value=""
+                 onkeyup="document.getElementById('subMatch').textContent=this.value">
+        </td>
+      </tr>
+
+      <tr class="miniheads">
+        <td></td>
+        <td>Odds</td>
+        <td>Stake</td>
+        <td>Resultado</td>
+      </tr>
+
+      <tr>
+        <td class="header-cell">Super Odd</td>
+        <td><input type="text" id="superOdd" value="" onkeyup="calculateSureBet()"></td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="superOddStake" value="" onkeyup="calculateSureBet()">
+          </div>
+        </td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="superOddResult" readonly>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="header-cell">Odd Oposta</td>
+        <td><input type="text" id="odd2Contra" value="" onkeyup="calculateSureBet()"></td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="odd2ContraStake" readonly>
+          </div>
+        </td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="odd2ContraResult" readonly>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="header-cell">Super Odd (Manual)</td>
+        <td><input type="text" id="superOddManual" value="" onkeyup="calculateSureBetManual()"></td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="superOddManualStake" value="" onkeyup="calculateSureBetManual()">
+          </div>
+        </td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="superOddManualResult" readonly>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="header-cell">Odd Oposta (Manual)</td>
+        <td><input type="text" id="odd2ContraManual" value="" onkeyup="calculateSureBetManual()"></td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="odd2ContraManualStake" value="" onkeyup="calculateSureBetManual()">
+          </div>
+        </td>
+        <td>
+          <div class="input-money">
+            <span>R$</span>
+            <input type="text" id="odd2ContraManualResult" readonly>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===== Diagnóstico de Entrada ===== -->
+  <div class="diag-box" id="diagBox">
+    <p class="diag-title">Diagnóstico de Entrada</p>
+    <p class="diag-text diag-muted" id="diagText">Preencha as informações para ver o diagnóstico.</p>
+  </div>
+
+  <div class="foot">Criado por: Helder - Adaptado por Ricardo Macedo - (61) 99285-1747</div>
+</div>
+
+<script>
+  function parseNumber(str){
+    if(!str) return 0;
+    return parseFloat(String(str).replace(/[R$\s.]/g,'').replace(',', '.'));
+  }
+  function parsePercent(str){
+    if(!str) return 0;
+    return parseFloat(String(str).replace('%','').replace(',', '.'));
+  }
+  function formatMoney(num){
+    if(isNaN(num)) return '';
+    if(num === 0) return '';
+    return new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(num);
+  }
+  function moneyLabel(num){
+    return 'R$ ' + new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(num);
+  }
+  function getCommissionFactor(){
+    const pct = parsePercent(document.getElementById('feePercent').value);
+    const p = isFinite(pct) ? pct : 4.5;
+    return 1 - (p/100);
+  }
+  function paintBadge(el){
+    const val = parseNumber(el.value);
+    el.classList.remove('res-pos','res-neg');
+    if(el.value===''){ return; }
+    if(val > 0){ el.classList.add('res-pos'); }
+    else if(val < 0){ el.classList.add('res-neg'); }
+  }
+  function updateDiagnosis(){
+    const ids = ['superOddResult','odd2ContraResult','superOddManualResult','odd2ContraManualResult'];
+    const values = ids.map(id => {
+      const v = document.getElementById(id).value;
+      return v === '' ? null : parseNumber(v);
+    }).filter(v => v !== null && !isNaN(v));
+
+    const textEl = document.getElementById('diagText');
+    textEl.classList.remove('diag-ok','diag-bad','diag-muted');
+
+    if(values.length === 0){
+      textEl.textContent = 'Preencha as informações para ver o diagnóstico.';
+      textEl.classList.add('diag-muted');
+      return;
+    }
+
+    const best = Math.max.apply(null, values);
+    if(best > 0){
+      textEl.innerHTML = `Esta entrada é <span class="diag-ok">POSITIVA (Aprovada)</span>, pois o seu lucro será <span class="diag-ok">${moneyLabel(best)}</span>.`;
+      textEl.classList.add('diag-ok');
+    }else{
+      const worst = Math.min.apply(null, values);
+      textEl.innerHTML = `Esta entrada é <span class="diag-bad">NEGATIVA (Reprovada)</span>, pois você ficará em prejuízo de <span class="diag-bad">${moneyLabel(worst)}</span>.`;
+      textEl.classList.add('diag-bad');
+    }
+  }
+  function calculateSureBet() {
+    const superOdd = parseNumber(document.getElementById('superOdd').value);
+    const superOddStake = parseNumber(document.getElementById('superOddStake').value);
+    const odd2Contra = parseNumber(document.getElementById('odd2Contra').value);
+    const COMM = getCommissionFactor();
+    let odd2ContraStake = 0, superOddResult = 0, odd2ContraResult = 0;
+    if (superOdd > 0 && superOddStake > 0 && odd2Contra > 1) {
+      odd2ContraStake = (superOdd * superOddStake) / (((odd2Contra - 1) * COMM) + 1);
+      odd2ContraResult = ((odd2Contra * odd2ContraStake - odd2ContraStake) * COMM) - superOddStake;
+      const totalInvestment = superOddStake + odd2ContraStake;
+      superOddResult = (superOddStake * superOdd) - totalInvestment;
+    }
+    document.getElementById('odd2ContraStake').value  = formatMoney(odd2ContraStake);
+    document.getElementById('odd2ContraResult').value = formatMoney(odd2ContraResult);
+    document.getElementById('superOddResult').value   = formatMoney(superOddResult);
+    paintBadge(document.getElementById('odd2ContraResult'));
+    paintBadge(document.getElementById('superOddResult'));
+    calculateSureBetManual();
+    updateDiagnosis();
+  }
+  function calculateSureBetManual() {
+    const superOddManual = parseNumber(document.getElementById('superOddManual').value);
+    const superOddManualStake = parseNumber(document.getElementById('superOddManualStake').value);
+    const odd2ContraManual = parseNumber(document.getElementById('odd2ContraManual').value);
+    const odd2ContraManualStake = parseNumber(document.getElementById('odd2ContraManualStake').value);
+    const superOddStakeAuto = parseNumber(document.getElementById('superOddStake').value);
+    const COMM = getCommissionFactor();
+    let superOddManualResult = 0, odd2ContraManualResult = 0;
+    if (superOddManual > 0 && superOddManualStake >= 0 && odd2ContraManual > 0 && odd2ContraManualStake >= 0) {
+      superOddManualResult = (superOddManual * superOddManualStake) - superOddManualStake - odd2ContraManualStake;
+      odd2ContraManualResult = ((odd2ContraManual * odd2ContraManualStake - odd2ContraManualStake) * COMM) - superOddStakeAuto;
+    }
+    document.getElementById('superOddManualResult').value = formatMoney(superOddManualResult);
+    document.getElementById('odd2ContraManualResult').value = formatMoney(odd2ContraManualResult);
+    paintBadge(document.getElementById('superOddManualResult'));
+    paintBadge(document.getElementById('odd2ContraManualResult'));
+    updateDiagnosis();
+  }
+  function recalculateAll(){ calculateSureBet(); calculateSureBetManual(); updateDiagnosis(); }
+  function zerarTudo(){
+    const ids = [
+      'jogo','superOdd','superOddStake','odd2Contra','odd2ContraStake',
+      'superOddManual','superOddManualStake','odd2ContraManual','odd2ContraManualStake',
+      'superOddResult','odd2ContraResult','superOddManualResult','odd2ContraManualResult'
+    ];
+    ids.forEach(id=>{
+      const el = document.getElementById(id);
+      el.value = '';
+      if(['superOddResult','odd2ContraResult','superOddManualResult','odd2ContraManualResult'].includes(id)){
+        el.classList.remove('res-pos','res-neg');
+      }
+    });
+    document.getElementById('subMatch').textContent = '';
+    const textEl = document.getElementById('diagText');
+    textEl.textContent = 'Preencha as informações para ver o diagnóstico.';
+    textEl.className = 'diag-text diag-muted';
+  }
+  document.getElementById('btnZerar').addEventListener('click', zerarTudo);
+</script>
+
+</body>
+</html>
